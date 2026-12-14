@@ -16,7 +16,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 WORKDIR /app
 
 # Install minimal system deps
-RUN apt-get update && apt-get install -y --no-install-recommends \
+# (upgrade pulls in Debian security fixes newer than the base image, e.g. libzstd1 CVE-2026-124851)
+RUN apt-get update && apt-get upgrade -y && apt-get install -y --no-install-recommends \
     ca-certificates \
     curl \
     && rm -rf /var/lib/apt/lists/* \
