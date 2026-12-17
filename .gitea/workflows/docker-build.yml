@@ -7,6 +7,11 @@ on:
   release:
     types:
       - published
+  workflow_dispatch:
+  # Weekly rebuild: picks up base-image and OS security fixes even when the code
+  # hasn't changed (cve-watch can also start this workflow early when a rebuild would fix a CVE)
+  schedule:
+    - cron: 'CRON_TZ=America/New_York 0 4 * * 0'
 
 jobs:
   build:
@@ -57,6 +62,8 @@ jobs:
       - name: Build image for scanning
         uses: https://git.yolo.fail/actions/docker-build-push-action@v7
         with:
+          # scheduled/manual rebuilds exist to pick up OS fixes: don't reuse cached layers
+          no-cache: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
           context: .
           build-args: |
             APP_VERSION=${{ steps.version.outputs.app_version }}
@@ -74,6 +81,8 @@ jobs:
       - name: Build and push
         uses: https://git.yolo.fail/actions/docker-build-push-action@v7
         with:
+          # scheduled/manual rebuilds exist to pick up OS fixes: don't reuse cached layers
+          no-cache: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
           context: .
           push: true
           tags: ${{ steps.meta.outputs.tags }}
