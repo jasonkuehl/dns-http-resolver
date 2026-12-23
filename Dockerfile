@@ -28,7 +28,12 @@ RUN useradd --create-home --shell /bin/bash --uid 1000 appuser
 
 # Copy and install requirements first (better layer caching)
 COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+# pip is only needed to install: drop it (and what ensurepip bundles) afterwards. Its vendored
+# packages (setuptools 70.3.0 and friends) are what image scanners flag, and nothing installs
+# at run time
+RUN pip install --no-cache-dir -r requirements.txt \
+    && rm -rf /usr/local/bin/pip* /usr/local/lib/python3.*/site-packages/pip* \
+              /usr/local/lib/python3.*/site-packages/setuptools* /usr/local/lib/python3.*/ensurepip
 
 # Copy application files
 COPY app.py .
